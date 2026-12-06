@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f5bea">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mi tarjeta">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icono.svg">
+  <link rel="apple-touch-icon" href="icono-180.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Mi tarjeta de viajes</title>
+</head>
+<body>
+<main class="app">
+  <header class="marca">
+    <div class="logo">🚗</div>
+    <div><h1 class="nombre-negocio">Viajes Privados</h1><p>Tarjeta de fidelidad</p></div>
+  </header>
+
+  <div id="error" class="aviso error oculto"></div>
+  <div id="cargando" class="tarjeta centrado suave">Cargando…</div>
+
+  <!-- Registro (solo la primera vez) -->
+  <section id="registro" class="tarjeta oculto">
+    <h2>Crea tu tarjeta</h2>
+    <p class="suave">Solo esta vez. Después tu celular te recordará automáticamente.</p>
+    <form id="formRegistro">
+      <label>Nombre <input name="nombre" autocomplete="name" required placeholder="Tu nombre"></label>
+      <label>Teléfono <input name="telefono" type="tel" inputmode="tel" autocomplete="tel" required placeholder="Ej. 55 1234 5678"></label>
+      <button class="boton" type="submit">Crear mi tarjeta</button>
+      <p class="suave chico" style="margin:0">¿Ya tenías tarjeta o cambiaste de celular? Escribe el mismo nombre y teléfono y la recuperas.</p>
+    </form>
+  </section>
+
+  <!-- Resultado del viaje recién escaneado -->
+  <section id="resultado" class="tarjeta resaltada oculto"></section>
+
+  <!-- Tarjeta del cliente -->
+  <section id="tarjeta" class="oculto">
+    <div class="tarjeta tarjeta-principal">
+      <div class="fila-entre">
+        <div><p class="suave chico" style="margin:0">Hola,</p><h2 id="nombre"></h2></div>
+        <span class="etiqueta" id="cicloTxt"></span>
+      </div>
+      <div id="sellos" class="sellos"></div>
+      <p id="siguiente" class="siguiente"></p>
+      <p id="infoGratis" class="suave chico" style="margin:0"></p>
+    </div>
+
+    <div class="tarjeta">
+      <h3>Mis viajes</h3>
+      <ul id="historial" class="lista"></ul>
+    </div>
+
+    <div class="tarjeta chico suave">
+      <b>¿Cómo funciona?</b> Al terminar cada viaje escanea con tu cámara el QR que te muestra el conductor.
+      <span id="reglasTxt"></span>
+    </div>
+    <p class="centrado chico"><a href="#" id="salir">¿No eres tú? Cambiar de cuenta</a></p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="nucleo.js"></script>
+<script src="app.js"></script>
+<script src="cliente.js"></script>
+</body>
+</html>

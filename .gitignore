@@ -1,0 +1,4 @@
+# No se publica: código del servidor (incluye el ID de la hoja), guía interna
+backend/
+LEEME.md
+.claude/

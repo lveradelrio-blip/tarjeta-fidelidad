@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Conductor">
+  <link rel="manifest" href="manifest-conductor.json">
+  <link rel="icon" href="icono.svg">
+  <link rel="apple-touch-icon" href="icono-conductor-180.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Panel del conductor</title>
+</head>
+<body>
+<main class="app">
+  <header class="marca no-imprimir">
+    <div class="logo">🧑‍✈️</div>
+    <div><h1>Panel del conductor</h1><p class="nombre-negocio">Viajes Privados</p></div>
+  </header>
+
+  <div id="error" class="aviso error oculto"></div>
+
+  <!-- Login -->
+  <section id="login" class="tarjeta oculto">
+    <h2>Entrar</h2>
+    <p class="suave">Escribe tu PIN de conductor.</p>
+    <form id="formLogin">
+      <label>PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" required></label>
+      <button class="boton">Entrar</button>
+    </form>
+  </section>
+
+  <section id="panel" class="oculto">
+    <div class="fila-entre no-imprimir" style="margin-bottom:12px">
+      <span class="suave">Hola, <b id="nombreCond"></b></span>
+      <a href="#" id="salir" class="chico">Salir</a>
+    </div>
+
+    <nav class="pestanas no-imprimir">
+      <button data-p="viaje" class="activa">Nuevo viaje</button>
+      <button data-p="registro">QR de registro</button>
+      <button data-p="historial">Historial</button>
+      <button data-p="conductores" id="tabConductores" class="oculto">Conductores</button>
+    </nav>
+
+    <!-- 1) Nuevo viaje -->
+    <div id="p-viaje">
+      <section id="formViajeBox" class="tarjeta">
+        <h3>Datos del viaje</h3>
+        <form id="formViaje">
+          <div class="dos">
+            <label>Kilómetros <input name="km" type="number" inputmode="decimal" step="0.1" min="0.1" required></label>
+            <label>Monto (tarifa) <input name="monto" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+          </div>
+          <button class="boton">Generar QR para el cliente</button>
+        </form>
+      </section>
+
+      <section id="esperaBox" class="tarjeta centrado oculto">
+        <h3 id="esperaDatos"></h3>
+        <p class="suave chico" style="margin:0">Pide al cliente que escanee con su cámara</p>
+        <div id="qrViaje" class="qr"></div>
+        <div class="espera"><span class="punto"></span> Esperando escaneo… <span id="cuenta"></span></div>
+        <p id="simular" class="chico oculto"><a target="_blank" id="linkSimular">Simular escaneo del cliente (demo)</a></p>
+        <button class="boton sec" id="cancelar" style="margin-top:12px">Cancelar</button>
+      </section>
+
+      <section id="cobroBox" class="tarjeta centrado oculto"></section>
+    </div>
+
+    <!-- 2) QR fijo de registro -->
+    <div id="p-registro" class="oculto">
+      <section class="tarjeta centrado">
+        <h2 class="nombre-negocio">Viajes Privados</h2>
+        <p style="margin:6px 0 0"><b>Escanea para obtener tu tarjeta de fidelidad</b></p>
+        <p class="suave chico" style="margin:4px 0 0">Viaje 5 con descuento · Viaje 10 GRATIS</p>
+        <div id="qrRegistro" class="qr"></div>
+        <button class="boton no-imprimir" onclick="window.print()">Imprimir</button>
+      </section>
+    </div>
+
+    <!-- 3) Historial -->
+    <div id="p-historial" class="oculto">
+      <section class="tarjeta">
+        <h3 id="tituloHistorial">Mis últimos viajes</h3>
+        <ul id="listaViajes" class="lista"></ul>
+      </section>
+    </div>
+
+    <!-- 4) Conductores (solo administrador) -->
+    <div id="p-conductores" class="oculto">
+      <section class="tarjeta">
+        <h3>Agregar conductor</h3>
+        <form id="formConductor">
+          <label>Nombre <input name="nombre" required placeholder="Nombre del conductor"></label>
+          <label>PIN (mínimo 6 números)
+            <div class="dos"><input name="pinNuevo" inputmode="numeric" required><button type="button" class="boton sec" id="pinAzar">PIN al azar</button></div>
+          </label>
+          <label class="check"><input type="checkbox" name="admin"> También es administrador</label>
+          <button class="boton">Agregar</button>
+        </form>
+      </section>
+
+      <section class="tarjeta">
+        <h3>Conductores</h3>
+        <ul id="listaConductores" class="lista"></ul>
+      </section>
+
+      <section class="tarjeta centrado">
+        <h3>Para un conductor nuevo</h3>
+        <p class="suave chico" style="margin:0">Que escanee este QR con <b>su</b> teléfono, entre con su PIN y lo instale como app.</p>
+        <div id="qrConductor" class="qr"></div>
+        <p class="chico" style="word-break:break-all"><a id="linkConductor"></a></p>
+      </section>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="nucleo.js"></script>
+<script src="app.js"></script>
+<script src="conductor.js"></script>
+</body>
+</html>
