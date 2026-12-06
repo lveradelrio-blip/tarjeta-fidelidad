@@ -11,16 +11,40 @@ var CONFIG_POR_DEFECTO = {
   viajesPorCiclo: 10,      // el viaje N es gratis y el ciclo vuelve a empezar
   viajeDescuento: 5,       // número de viaje con descuento
   pctDescuento: 50,        // % de descuento en ese viaje
-  margenGratisPct: 20,     // el viaje gratis cubre hasta (viaje más largo del ciclo + este %) en km
-  minutosValidezQR: 15     // minutos que dura el QR de un viaje antes de vencer
+  minutosValidezQR: 15,    // minutos que dura el QR de un viaje antes de vencer
+  kmCortoMax: 10,          // viajes de hasta estos km van a la tarjeta CORTO
+  kmMedianoMax: 30         // de más de kmCortoMax hasta estos km van a MEDIANO; más que esto, LARGO
 };
+
+// Cada cliente tiene una tarjeta (con su propio ciclo) por cada tipo de viaje
+var CATEGORIAS = ['corto', 'mediano', 'largo'];
+var NOMBRES_CATEGORIA = { corto: 'Viajes cortos', mediano: 'Viajes medianos', largo: 'Viajes largos' };
+
+function categoriaDeKm(cfg, km) {
+  km = aNumero(km);
+  if (km <= cfg.kmCortoMax) return 'corto';
+  if (km <= cfg.kmMedianoMax) return 'mediano';
+  return 'largo';
+}
+
+// Categoría de un viaje ya registrado (los viajes antiguos sin categoría se ubican por sus km)
+function categoriaDeViaje(cfg, v) {
+  var c = String(v.categoria || '').trim();
+  return CATEGORIAS.indexOf(c) >= 0 ? c : categoriaDeKm(cfg, v.km);
+}
+
+function rangoCategoria(cfg, c) {
+  if (c === 'corto') return 'hasta ' + cfg.kmCortoMax + ' km';
+  if (c === 'mediano') return 'más de ' + cfg.kmCortoMax + ' y hasta ' + cfg.kmMedianoMax + ' km';
+  return 'más de ' + cfg.kmMedianoMax + ' km';
+}
 
 // Columnas de cada hoja / tabla
 var TABLAS = {
   Clientes: ['id', 'nombre', 'telefono', 'registrado'],
   Conductores: ['id', 'nombre', 'pin', 'activo', 'rol'],   // rol: admin | conductor
   Viajes: ['token', 'creado', 'conductorId', 'km', 'monto', 'estado', 'clienteId', 'usado',
-           'ciclo', 'numeroEnCiclo', 'tipo', 'detalle', 'cobrar'],
+           'ciclo', 'numeroEnCiclo', 'tipo', 'detalle', 'cobrar', 'categoria'],
   Config: ['clave', 'valor']
 };
 
@@ -69,14 +93,14 @@ function aFechaMs(v) { return v instanceof Date ? v.getTime() : new Date(v).getT
 
 /**
  * Calcula el beneficio del viaje que se está registrando.
- * previos = viajes que el cliente ya hizo en el ciclo actual (0 a N-1).
+ * previos = viajes que el cliente ya hizo en el ciclo actual de ESA tarjeta (0 a N-1).
  */
 function calcularBeneficio(cfg, previos, km, monto) {
   var n = previos.length + 1;
 
   if (n === cfg.viajesPorCiclo) {
     var maxKm = previos.reduce(function (m, v) { return Math.max(m, aNumero(v.km) || 0); }, 0);
-    var tope = redondear(maxKm * (1 + cfg.margenGratisPct / 100));
+    var tope = redondear(maxKm); // cubre hasta los km del viaje más largo del ciclo
     if (km <= tope) {
       return { numero: n, tipo: 'gratis', cobrar: 0,
                detalle: 'Viaje GRATIS (cubre hasta ' + tope + ' km)' };
@@ -151,9 +175,12 @@ function adminPorPin(store, pin) {
   return c;
 }
 
-function viajesDeCliente(store, clienteId) {
+function viajesDeCliente(store, cfg, clienteId, categoria) {
   return store.leer('Viajes')
-    .filter(function (v) { return v.estado === 'usado' && String(v.clienteId) === String(clienteId); })
+    .filter(function (v) {
+      return v.estado === 'usado' && String(v.clienteId) === String(clienteId) &&
+             (!categoria || categoriaDeViaje(cfg, v) === categoria);
+    })
     .sort(function (a, b) { return aFechaMs(a.usado) - aFechaMs(b.usado); });
 }
 
@@ -163,8 +190,8 @@ function estadoCiclo(cfg, viajes) {
            previos: enCiclo ? viajes.slice(-enCiclo) : [] };
 }
 
-function resumenViaje(v) {
-  return { fecha: v.usado, km: aNumero(v.km), monto: aNumero(v.monto), cobrar: aNumero(v.cobrar),
+function resumenViaje(v, cfg) {
+  return { categoria: categoriaDeViaje(cfg, v), fecha: v.usado, km: aNumero(v.km), monto: aNumero(v.monto), cobrar: aNumero(v.cobrar),
            numero: aNumero(v.numeroEnCiclo), ciclo: aNumero(v.ciclo), tipo: v.tipo, detalle: v.detalle };
 }
 
@@ -200,18 +227,19 @@ function accRegistrar(store, cfg, d) {
 
 function accTarjeta(store, cfg, d) {
   var c = buscarCliente(store, d.clienteId);
-  var viajes = viajesDeCliente(store, c.id);
-  var e = estadoCiclo(cfg, viajes);
-  var maxKm = e.previos.reduce(function (m, v) { return Math.max(m, aNumero(v.km) || 0); }, 0);
+  var viajes = viajesDeCliente(store, cfg, c.id);
+  var tarjetas = CATEGORIAS.map(function (cat) {
+    var e = estadoCiclo(cfg, viajes.filter(function (v) { return categoriaDeViaje(cfg, v) === cat; }));
+    var maxKm = e.previos.reduce(function (m, v) { return Math.max(m, aNumero(v.km) || 0); }, 0);
+    return { categoria: cat, nombre: NOMBRES_CATEGORIA[cat], rango: rangoCategoria(cfg, cat),
+             ciclo: e.ciclo, enCiclo: e.previos.length, totalViajes: e.total,
+             maxKm: maxKm, topeGratisKm: redondear(maxKm) };
+  });
   return {
     cliente: { id: String(c.id), nombre: c.nombre },
     config: cfg,
-    ciclo: e.ciclo,
-    enCiclo: e.previos.length,
-    totalViajes: e.total,
-    maxKm: maxKm,
-    topeGratisKm: redondear(maxKm * (1 + cfg.margenGratisPct / 100)),
-    historial: viajes.slice(-30).reverse().map(resumenViaje)
+    tarjetas: tarjetas,
+    historial: viajes.slice(-30).reverse().map(function (v) { return resumenViaje(v, cfg); })
   };
 }
 
@@ -279,15 +307,16 @@ function accReclamarViaje(store, cfg, d) {
 
   if (v.estado === 'usado') {
     if (String(v.clienteId) !== String(c.id)) throw new Error('Este viaje ya lo registró otra persona.');
-    var r0 = resumenViaje(v); r0.yaRegistrado = true;
+    var r0 = resumenViaje(v, cfg); r0.yaRegistrado = true;
     return { resultado: r0, tarjeta: accTarjeta(store, cfg, { clienteId: c.id }) };
   }
   if (Date.now() - aFechaMs(v.creado) > cfg.minutosValidezQR * 60000) {
     throw new Error('Este código ya venció. Pide al conductor uno nuevo.');
   }
 
-  var e = estadoCiclo(cfg, viajesDeCliente(store, c.id));
   var km = aNumero(v.km), monto = aNumero(v.monto);
+  var cat = categoriaDeKm(cfg, km);
+  var e = estadoCiclo(cfg, viajesDeCliente(store, cfg, c.id, cat));
   var b = calcularBeneficio(cfg, e.previos, km, monto);
 
   v.estado = 'usado';
@@ -298,9 +327,10 @@ function accReclamarViaje(store, cfg, d) {
   v.tipo = b.tipo;
   v.detalle = b.detalle;
   v.cobrar = b.cobrar;
+  v.categoria = cat;
   store.actualizar('Viajes', v);
 
-  return { resultado: resumenViaje(v), tarjeta: accTarjeta(store, cfg, { clienteId: c.id }) };
+  return { resultado: resumenViaje(v, cfg), tarjeta: accTarjeta(store, cfg, { clienteId: c.id }) };
 }
 
 function accEstadoViaje(store, cfg, d) {
@@ -317,6 +347,7 @@ function accEstadoViaje(store, cfg, d) {
     r.detalle = v.detalle;
     r.tipo = v.tipo;
     r.cobrar = aNumero(v.cobrar);
+    r.categoria = categoriaDeViaje(cfg, v);
   }
   return r;
 }
@@ -332,7 +363,7 @@ function accUltimosViajes(store, cfg, d) {
     .sort(function (a, b) { return aFechaMs(b.usado) - aFechaMs(a.usado); })
     .slice(0, 30)
     .map(function (v) {
-      var r = resumenViaje(v);
+      var r = resumenViaje(v, cfg);
       r.clienteNombre = nombres[String(v.clienteId)] || '';
       r.conductorNombre = conductores[String(v.conductorId)] || '';
       return r;
@@ -342,5 +373,5 @@ function accUltimosViajes(store, cfg, d) {
 
 // Permite probar el núcleo con Node (no afecta al navegador ni a Apps Script)
 if (typeof module !== 'undefined') {
-  module.exports = { procesar: procesar, calcularBeneficio: calcularBeneficio, TABLAS: TABLAS, CONFIG_POR_DEFECTO: CONFIG_POR_DEFECTO };
+  module.exports = { procesar: procesar, categoriaDeKm: categoriaDeKm, calcularBeneficio: calcularBeneficio, TABLAS: TABLAS, CONFIG_POR_DEFECTO: CONFIG_POR_DEFECTO };
 }

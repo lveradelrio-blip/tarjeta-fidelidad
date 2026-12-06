@@ -110,7 +110,7 @@
     b.innerHTML =
       '<div style="font-size:40px">' + (r.tipo === 'normal' ? '✅' : '🎉') + '</div>' +
       '<h2>' + esc(r.clienteNombre) + '</h2>' +
-      '<p class="suave" style="margin:4px 0">Viaje ' + r.numero + ' · ' + r.km + ' km</p>' +
+      '<p class="suave" style="margin:4px 0">Tarjeta ' + esc(r.categoria || '') + ' · viaje ' + r.numero + ' · ' + r.km + ' km</p>' +
       '<span class="beneficio ' + (r.tipo === 'normal' ? 'normal' : '') + '">' + esc(r.detalle) + '</span>' +
       '<div class="cobrar-box"><div class="chico" style="opacity:.75">COBRAR</div>' +
       '<div class="monto-grande">' + dinero(r.cobrar) + '</div>' +
@@ -125,7 +125,7 @@
     api('ultimosViajes', { pin: pin }).then(function (r) {
       $('#listaViajes').innerHTML = r.viajes.length ? r.viajes.map(function (v) {
         return '<li><div><b>' + esc(v.clienteNombre) + '</b><div class="det">' + fechaCorta(v.fecha) +
-          ' · viaje ' + v.numero + ' · ' + v.km + ' km' +
+          ' · ' + esc(v.categoria) + ' · viaje ' + v.numero + ' · ' + v.km + ' km' +
           (r.todos ? ' · ' + esc(v.conductorNombre) : '') + '</div></div>' +
           '<div class="der"><b>' + dinero(v.cobrar) + '</b><div class="det">' + esc(v.detalle) + '</div></div></li>';
       }).join('') : '<li class="suave">Todavía no hay viajes registrados.</li>';

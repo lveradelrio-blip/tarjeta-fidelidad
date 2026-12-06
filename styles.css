@@ -48,6 +48,13 @@ a { color: var(--primario); }
   background: linear-gradient(145deg, #2f5bea, #6d4dff); color: #fff; border: 0;
 }
 .tarjeta-principal .suave { color: rgba(255, 255, 255, .8); }
+.saludo { margin: 0 0 12px; font-size: 18px; }
+.tarjeta-principal.cat-corto { background: linear-gradient(145deg, #0f9f6e, #2bb3a3); }
+.tarjeta-principal.cat-mediano { background: linear-gradient(145deg, #2f5bea, #6d4dff); }
+.tarjeta-principal.cat-largo { background: linear-gradient(145deg, #c2410c, #e11d48); }
+.tarjeta-principal.recien { box-shadow: 0 0 0 4px #f5a524; }
+.cat-corto .sello.lleno { color: #0f9f6e; }
+.cat-largo .sello.lleno { color: #c2410c; }
 .fila-entre { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .etiqueta {
   font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px;

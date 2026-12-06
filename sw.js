@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrir la interfaz aunque la señal sea mala.
-var CACHE = 'fidelidad-v3';
+var CACHE = 'fidelidad-v4';
 var ARCHIVOS = ['index.html', 'conductor.html', 'styles.css', 'app.js', 'nucleo.js', 'cliente.js', 'conductor.js',
                 'icono.svg', 'icono-192.png', 'icono-conductor-192.png', 'manifest.json', 'manifest-conductor.json'];
 
